@@ -1,5 +1,7 @@
 package com.siorlb.merly.ai
 
+import com.siorlb.merly.BuildConfig
+
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
