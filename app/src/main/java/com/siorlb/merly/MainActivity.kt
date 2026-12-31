@@ -63,16 +63,19 @@ fun MerlyHome() {
             messages.add(ChatMessage(sent, true))
             messages.add(ChatMessage("I heard you! My proper AI brain is the next upgrade. For now, I'm still warming up. ✨", false))
             message = ""
-            scope.launch { listState.animateScrollToItem(messages.lastIndex) }
+            scope.launch {
+                listState.scrollToItem(messages.lastIndex)
+            }
         }
     }
 
-    // Re-scroll after both message updates and keyboard/window resizing.
-    // Waiting for a frame lets LazyColumn measure its new available height first.
+    // Newest messages are placed at the top of the visible chat area.
+    // Reposition after the keyboard has resized and Compose has measured the panel.
     LaunchedEffect(messages.size, keyboardOpen) {
         if (messages.isNotEmpty()) {
             withFrameNanos { }
-            listState.animateScrollToItem(messages.lastIndex)
+            withFrameNanos { }
+            listState.scrollToItem(messages.lastIndex)
         }
     }
 
@@ -87,8 +90,7 @@ fun MerlyHome() {
         Header()
         Spacer(Modifier.height(8.dp))
 
-        // The character is a fixed-size backdrop. Only the chat overlay changes
-        // height when Android resizes the window for the keyboard.
+        // Merly stays fixed. Only the chat panel changes height with the keyboard.
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxWidth()
@@ -161,6 +163,7 @@ private fun ChatPanel(
         Spacer(Modifier.height(8.dp))
         LazyColumn(
             state = listState,
+            reverseLayout = true,
             modifier = Modifier.fillMaxWidth().weight(1f),
             verticalArrangement = Arrangement.spacedBy(8.dp),
             contentPadding = PaddingValues(vertical = 4.dp)
