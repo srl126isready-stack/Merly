@@ -1,0 +1,20 @@
+Merly Android Project
+
+Status
+
+Project foundation is being prepared.
+
+First milestone
+
+- Native Android app using Kotlin and Jetpack Compose.
+- Lavender-themed companion home screen.
+- Basic chat interface.
+- Modular AI integration architecture.
+- Automated Android build using GitHub Actions.
+
+Principles
+
+- Build in small, testable steps.
+- Never commit API keys or secrets.
+- Protect local conversation data.
+- Maintain Merly's consistent anime character identity.
