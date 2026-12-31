@@ -6,6 +6,7 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -59,6 +60,7 @@ fun MerlyHome() {
 
     val chatListState = rememberLazyListState()
     val scope = rememberCoroutineScope()
+    val keyboardOpen = WindowInsets.ime.getBottom(LocalDensity.current) > 0
 
     fun sendMessage() {
         val sent = message.trim()
@@ -117,8 +119,7 @@ fun MerlyHome() {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .weight(0.95f)
-                .heightIn(min = 170.dp)
+                .height(if (keyboardOpen) 150.dp else 270.dp)
                 .background(
                     Brush.verticalGradient(
                         listOf(Color(0xFFDCD0FF), Color(0xFFF5F0FF))
@@ -143,7 +144,7 @@ fun MerlyHome() {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .weight(1.05f)
+                .weight(1f)
         ) {
             Text("A little chat", color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(8.dp))
