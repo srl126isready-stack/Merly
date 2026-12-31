@@ -1,11 +1,13 @@
-
 package com.siorlb.merly
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -17,6 +19,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -24,6 +28,9 @@ import androidx.compose.ui.unit.sp
 private val Ink = Color(0xFF29213D)
 private val Lavender = Color(0xFF9A7BE8)
 private val Pale = Color(0xFFF1ECFF)
+private val UserBubble = Color(0xFFE5DAFF)
+
+private data class ChatMessage(val text: String, val fromUser: Boolean)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -39,8 +46,10 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun MerlyHome() {
     var message by remember { mutableStateOf("") }
-    var reply by remember {
-        mutableStateOf("Hey! I'm Merly. Your little corner of calm and creativity. 💜")
+    val messages = remember {
+        mutableStateListOf(
+            ChatMessage("Hey! I'm Merly. Your little corner of calm and creativity. 💜", false)
+        )
     }
 
     Column(
@@ -51,92 +60,133 @@ fun MerlyHome() {
                     listOf(Color(0xFFF9F6FF), Color(0xFFECE4FF))
                 )
             )
-            .padding(18.dp)
+            .padding(horizontal = 16.dp, vertical = 12.dp)
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(
-                Icons.Rounded.AutoAwesome,
-                contentDescription = null,
-                tint = Lavender,
-                modifier = Modifier.size(32.dp)
-            )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(42.dp)
+                    .background(Color.White.copy(alpha = 0.8f), CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = Lavender)
+            }
             Spacer(Modifier.width(10.dp))
             Column {
-                Text("Merly", color = Ink, fontSize = 24.sp,
-                    fontWeight = FontWeight.Bold)
+                Text("Merly", color = Ink, fontSize = 23.sp, fontWeight = FontWeight.Bold)
                 Text("Your AI companion", color = Lavender, fontSize = 12.sp)
+            }
+            Spacer(Modifier.weight(1f))
+            Surface(color = Color.White.copy(alpha = 0.72f), shape = CircleShape) {
+                Text("● Online", color = Color(0xFF6C55B5), fontSize = 11.sp,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp))
             }
         }
 
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(10.dp))
 
+        // The uploaded character artwork is now the centrepiece of the home screen.
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f)
                 .background(
                     Brush.verticalGradient(
-                        listOf(Color(0xFFDCD0FF), Color(0xFFF0E9FF))
+                        listOf(Color(0xFFDCD0FF), Color(0xFFF5F0FF))
                     ),
-                    RoundedCornerShape(30.dp)
+                    RoundedCornerShape(28.dp)
                 ),
             contentAlignment = Alignment.Center
         ) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Box(
-                    modifier = Modifier
-                        .size(120.dp)
-                        .background(Color.White.copy(alpha = 0.5f), CircleShape),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        Icons.Rounded.AutoAwesome,
-                        contentDescription = "Merly character placeholder",
-                        tint = Lavender,
-                        modifier = Modifier.size(55.dp)
-                    )
+            Image(
+                painter = painterResource(id = R.drawable.merly_character),
+                contentDescription = "Merly, the lavender-themed anime companion",
+                modifier = Modifier
+                    .fillMaxHeight()
+                    .fillMaxWidth()
+                    .padding(top = 4.dp, bottom = 2.dp),
+                contentScale = ContentScale.Fit
+            )
+        }
+
+        Spacer(Modifier.height(12.dp))
+
+        Text("A little chat", color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(8.dp))
+
+        Surface(
+            color = Color.White.copy(alpha = 0.78f),
+            shape = RoundedCornerShape(20.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 92.dp, max = 180.dp)
+        ) {
+            LazyColumn(
+                modifier = Modifier.padding(10.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                items(messages) { item ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = if (item.fromUser) Arrangement.End else Arrangement.Start
+                    ) {
+                        Surface(
+                            color = if (item.fromUser) UserBubble else Pale,
+                            shape = RoundedCornerShape(16.dp),
+                            modifier = Modifier.widthIn(max = 300.dp)
+                        ) {
+                            Text(
+                                item.text,
+                                color = Ink,
+                                fontSize = 14.sp,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp)
+                            )
+                        }
+                    }
                 }
-                Spacer(Modifier.height(16.dp))
-                Text("Merly is here ✨", color = Ink, fontSize = 20.sp,
-                    fontWeight = FontWeight.SemiBold)
-                Text("Your companion space", color = Ink, fontSize = 13.sp)
             }
         }
 
-        Spacer(Modifier.height(18.dp))
-
-        Text("A little chat", color = Ink, fontSize = 18.sp,
-            fontWeight = FontWeight.Bold)
-
-        Spacer(Modifier.height(10.dp))
-
-        Surface(
-            color = Color.White.copy(alpha = 0.85f),
-            shape = RoundedCornerShape(20.dp),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text(reply, color = Ink, modifier = Modifier.padding(15.dp))
-        }
-
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(8.dp))
 
         Row(verticalAlignment = Alignment.CenterVertically) {
             OutlinedTextField(
                 value = message,
                 onValueChange = { message = it },
                 modifier = Modifier.weight(1f),
-                placeholder = { Text("Say something...") },
+                placeholder = { Text("Say something to Merly...") },
                 shape = RoundedCornerShape(20.dp),
-                maxLines = 2
+                maxLines = 2,
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = Lavender,
+                    unfocusedBorderColor = Lavender.copy(alpha = 0.45f),
+                    focusedTextColor = Ink,
+                    unfocusedTextColor = Ink
+                )
             )
-            IconButton(onClick = {
-                if (message.isNotBlank()) {
-                    reply = "I got your message! My AI brain is coming next. ✨"
-                    message = ""
-                }
-            }) {
-                Icon(Icons.Rounded.Send, contentDescription = "Send",
-                    tint = Lavender)
+            Spacer(Modifier.width(6.dp))
+            IconButton(
+                onClick = {
+                    val sent = message.trim()
+                    if (sent.isNotEmpty()) {
+                        messages.add(ChatMessage(sent, true))
+                        messages.add(
+                            ChatMessage(
+                                "I heard you! My proper AI brain is the next upgrade. For now, I'm still warming up. ✨",
+                                false
+                            )
+                        )
+                        message = ""
+                    }
+                },
+                modifier = Modifier
+                    .size(48.dp)
+                    .background(Lavender, CircleShape)
+            ) {
+                Icon(Icons.Rounded.Send, contentDescription = "Send message", tint = Color.White)
             }
         }
     }
