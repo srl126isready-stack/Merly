@@ -75,6 +75,8 @@ fun MerlyHome() {
         if (messages.isNotEmpty()) chatListState.animateScrollToItem(messages.lastIndex)
     }
 
+    // Keep one ChatPanel instance alive across keyboard changes so its text field
+    // retains focus while the surrounding layout rearranges.
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -88,9 +90,10 @@ fun MerlyHome() {
         Spacer(Modifier.height(10.dp))
 
         if (keyboardOpen) {
-            // Keyboard mode: keep Merly beside the chat instead of shrinking her into a tiny strip.
             Row(
-                modifier = Modifier.fillMaxWidth().weight(1f),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -112,25 +115,23 @@ fun MerlyHome() {
                 )
             }
         } else {
-            Column(modifier = Modifier.fillMaxSize()) {
-                CharacterStage(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(270.dp)
-                )
-                Spacer(Modifier.height(10.dp))
-                ChatPanel(
-                    messages = messages,
-                    listState = chatListState,
-                    message = message,
-                    onMessageChange = { message = it },
-                    onSend = { sendMessage() },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f),
-                    compact = false
-                )
-            }
+            CharacterStage(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(270.dp)
+            )
+            Spacer(Modifier.height(10.dp))
+            ChatPanel(
+                messages = messages,
+                listState = chatListState,
+                message = message,
+                onMessageChange = { message = it },
+                onSend = { sendMessage() },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+                compact = false
+            )
         }
     }
 }
