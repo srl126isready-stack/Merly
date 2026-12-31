@@ -31,6 +31,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
+import androidx.compose.runtime.withFrameNanos
 
 private val Ink = Color(0xFF29213D)
 private val Lavender = Color(0xFF9A7BE8)
@@ -66,8 +67,13 @@ fun MerlyHome() {
         }
     }
 
-    LaunchedEffect(messages.size) {
-        if (messages.isNotEmpty()) listState.animateScrollToItem(messages.lastIndex)
+    // Re-scroll after both message updates and keyboard/window resizing.
+    // Waiting for a frame lets LazyColumn measure its new available height first.
+    LaunchedEffect(messages.size, keyboardOpen) {
+        if (messages.isNotEmpty()) {
+            withFrameNanos { }
+            listState.animateScrollToItem(messages.lastIndex)
+        }
     }
 
     Column(
