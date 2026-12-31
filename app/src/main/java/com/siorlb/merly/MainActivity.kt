@@ -20,6 +20,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -41,11 +42,7 @@ private data class ChatMessage(val text: String, val fromUser: Boolean)
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent {
-            MaterialTheme {
-                MerlyHome()
-            }
-        }
+        setContent { MaterialTheme { MerlyHome() } }
     }
 }
 
@@ -53,11 +50,9 @@ class MainActivity : ComponentActivity() {
 fun MerlyHome() {
     var message by remember { mutableStateOf("") }
     val messages = remember {
-        mutableStateListOf(
-            ChatMessage("Hey! I'm Merly. Your little corner of calm and creativity. 💜", false)
-        )
+        mutableStateListOf(ChatMessage("Hey! I'm Merly. Your little corner of calm and creativity. 💜", false))
     }
-    val chatListState = rememberLazyListState()
+    val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
     val keyboardOpen = WindowInsets.ime.getBottom(LocalDensity.current) > 0
 
@@ -67,70 +62,54 @@ fun MerlyHome() {
             messages.add(ChatMessage(sent, true))
             messages.add(ChatMessage("I heard you! My proper AI brain is the next upgrade. For now, I'm still warming up. ✨", false))
             message = ""
-            scope.launch { chatListState.animateScrollToItem(messages.lastIndex) }
+            scope.launch { listState.animateScrollToItem(messages.lastIndex) }
         }
     }
 
     LaunchedEffect(messages.size) {
-        if (messages.isNotEmpty()) chatListState.animateScrollToItem(messages.lastIndex)
+        if (messages.isNotEmpty()) listState.animateScrollToItem(messages.lastIndex)
     }
 
-    // Keep one ChatPanel instance alive across keyboard changes so its text field
-    // retains focus while the surrounding layout rearranges.
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(Brush.verticalGradient(listOf(Color(0xFFF9F6FF), Color(0xFFECE4FF))))
             .statusBarsPadding()
             .navigationBarsPadding()
-            .imePadding()
             .padding(horizontal = 16.dp, vertical = 10.dp)
     ) {
         Header()
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(8.dp))
 
-        if (keyboardOpen) {
-            Row(
+        // The character is a fixed-size backdrop. Only the chat overlay changes
+        // height when Android resizes the window for the keyboard.
+        BoxWithConstraints(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f)
+                .clipToBounds()
+        ) {
+            Image(
+                painter = painterResource(id = R.drawable.merly_character),
+                contentDescription = "Merly, the anime companion",
                 modifier = Modifier
                     .fillMaxWidth()
-                    .weight(1f),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                CharacterStage(
-                    modifier = Modifier
-                        .weight(0.78f)
-                        .fillMaxHeight()
-                )
-                ChatPanel(
-                    messages = messages,
-                    listState = chatListState,
-                    message = message,
-                    onMessageChange = { message = it },
-                    onSend = { sendMessage() },
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight(),
-                    compact = true
-                )
-            }
-        } else {
-            CharacterStage(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(270.dp)
+                    .height(620.dp)
+                    .align(Alignment.TopCenter),
+                contentScale = ContentScale.Fit
             )
-            Spacer(Modifier.height(10.dp))
+
+            val panelHeight = if (keyboardOpen) maxHeight * 0.64f else maxHeight * 0.47f
             ChatPanel(
                 messages = messages,
-                listState = chatListState,
+                listState = listState,
                 message = message,
                 onMessageChange = { message = it },
                 onSend = { sendMessage() },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .weight(1f),
-                compact = false
+                    .height(panelHeight)
+                    .align(Alignment.BottomCenter)
             )
         }
     }
@@ -138,14 +117,9 @@ fun MerlyHome() {
 
 @Composable
 private fun Header() {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Box(
-            modifier = Modifier
-                .size(42.dp)
-                .background(Color.White.copy(alpha = 0.8f), CircleShape),
+            Modifier.size(42.dp).background(Color.White.copy(alpha = 0.8f), CircleShape),
             contentAlignment = Alignment.Center
         ) {
             Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = Lavender)
@@ -157,33 +131,9 @@ private fun Header() {
         }
         Spacer(Modifier.weight(1f))
         Surface(color = Color.White.copy(alpha = 0.72f), shape = CircleShape) {
-            Text(
-                "● Online",
-                color = Color(0xFF6C55B5),
-                fontSize = 11.sp,
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
-            )
+            Text("● Online", color = Color(0xFF6C55B5), fontSize = 11.sp,
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp))
         }
-    }
-}
-
-@Composable
-private fun CharacterStage(modifier: Modifier = Modifier) {
-    Box(
-        modifier = modifier
-            .background(
-                Brush.verticalGradient(listOf(Color(0xFFDCD0FF), Color(0xFFF5F0FF))),
-                RoundedCornerShape(28.dp)
-            )
-            .padding(4.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Image(
-            painter = painterResource(id = R.drawable.merly_character),
-            contentDescription = "Merly, the anime companion",
-            modifier = Modifier.fillMaxSize(),
-            contentScale = ContentScale.Fit
-        )
     }
 }
 
@@ -194,69 +144,44 @@ private fun ChatPanel(
     message: String,
     onMessageChange: (String) -> Unit,
     onSend: () -> Unit,
-    modifier: Modifier = Modifier,
-    compact: Boolean
+    modifier: Modifier = Modifier
 ) {
-    Column(modifier = modifier) {
-        Text(
-            "A little chat",
-            color = Ink,
-            fontSize = if (compact) 16.sp else 18.sp,
-            fontWeight = FontWeight.Bold
-        )
+    Column(
+        modifier = modifier
+            .background(Color(0xFFFDFBFF).copy(alpha = 0.96f), RoundedCornerShape(24.dp))
+            .padding(12.dp)
+    ) {
+        Text("A little chat", color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(8.dp))
-
-        Surface(
-            color = Color.White.copy(alpha = 0.82f),
-            shape = RoundedCornerShape(20.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f)
+        LazyColumn(
+            state = listState,
+            modifier = Modifier.fillMaxWidth().weight(1f),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            contentPadding = PaddingValues(vertical = 4.dp)
         ) {
-            LazyColumn(
-                state = listState,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(if (compact) 7.dp else 10.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                items(messages) { item ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = if (item.fromUser) Arrangement.End else Arrangement.Start
+            items(messages) { item ->
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = if (item.fromUser) Arrangement.End else Arrangement.Start
+                ) {
+                    Surface(
+                        color = if (item.fromUser) UserBubble else Pale,
+                        shape = RoundedCornerShape(16.dp),
+                        modifier = Modifier.widthIn(max = 300.dp)
                     ) {
-                        Surface(
-                            color = if (item.fromUser) UserBubble else Pale,
-                            shape = RoundedCornerShape(16.dp),
-                            modifier = Modifier.widthIn(max = if (compact) 220.dp else 300.dp)
-                        ) {
-                            Text(
-                                item.text,
-                                color = Ink,
-                                fontSize = if (compact) 12.sp else 14.sp,
-                                modifier = Modifier.padding(
-                                    horizontal = if (compact) 8.dp else 12.dp,
-                                    vertical = if (compact) 7.dp else 9.dp
-                                )
-                            )
-                        }
+                        Text(item.text, color = Ink, fontSize = 14.sp,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp))
                     }
                 }
             }
         }
-
         Spacer(Modifier.height(8.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             OutlinedTextField(
                 value = message,
                 onValueChange = onMessageChange,
                 modifier = Modifier.weight(1f),
-                placeholder = {
-                    Text(
-                        if (compact) "Message Merly..." else "Say something to Merly...",
-                        fontSize = if (compact) 12.sp else 14.sp
-                    )
-                },
+                placeholder = { Text("Say something to Merly...") },
                 shape = RoundedCornerShape(18.dp),
                 maxLines = 2,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
@@ -268,16 +193,14 @@ private fun ChatPanel(
                     unfocusedTextColor = Ink
                 )
             )
-            Spacer(Modifier.width(5.dp))
+            Spacer(Modifier.width(6.dp))
             IconButton(
                 onClick = onSend,
                 enabled = message.isNotBlank(),
-                modifier = Modifier
-                    .size(if (compact) 40.dp else 48.dp)
-                    .background(
-                        if (message.isNotBlank()) Lavender else Lavender.copy(alpha = 0.45f),
-                        CircleShape
-                    )
+                modifier = Modifier.size(46.dp).background(
+                    if (message.isNotBlank()) Lavender else Lavender.copy(alpha = 0.45f),
+                    CircleShape
+                )
             ) {
                 Icon(Icons.Rounded.Send, contentDescription = "Send message", tint = Color.White)
             }
