@@ -8,6 +8,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -24,6 +27,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.input.ImeAction
+import kotlinx.coroutines.launch
 
 private val Ink = Color(0xFF29213D)
 private val Lavender = Color(0xFF9A7BE8)
@@ -52,6 +57,23 @@ fun MerlyHome() {
         )
     }
 
+    val chatListState = rememberLazyListState()
+    val scope = rememberCoroutineScope()
+
+    fun sendMessage() {
+        val sent = message.trim()
+        if (sent.isNotEmpty()) {
+            messages.add(ChatMessage(sent, true))
+            messages.add(ChatMessage("I heard you! My proper AI brain is the next upgrade. For now, I'm still warming up. ✨", false))
+            message = ""
+            scope.launch { chatListState.animateScrollToItem(messages.lastIndex) }
+        }
+    }
+
+    LaunchedEffect(messages.size) {
+        if (messages.isNotEmpty()) chatListState.animateScrollToItem(messages.lastIndex)
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -60,6 +82,9 @@ fun MerlyHome() {
                     listOf(Color(0xFFF9F6FF), Color(0xFFECE4FF))
                 )
             )
+            .statusBarsPadding()
+            .navigationBarsPadding()
+            .imePadding()
             .padding(horizontal = 16.dp, vertical = 12.dp)
     ) {
         Row(
@@ -125,6 +150,7 @@ fun MerlyHome() {
                 .heightIn(min = 92.dp, max = 180.dp)
         ) {
             LazyColumn(
+                state = chatListState,
                 modifier = Modifier.padding(10.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
@@ -160,6 +186,8 @@ fun MerlyHome() {
                 placeholder = { Text("Say something to Merly...") },
                 shape = RoundedCornerShape(20.dp),
                 maxLines = 2,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+                keyboardActions = KeyboardActions(onSend = { sendMessage() }),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = Lavender,
                     unfocusedBorderColor = Lavender.copy(alpha = 0.45f),
@@ -169,22 +197,14 @@ fun MerlyHome() {
             )
             Spacer(Modifier.width(6.dp))
             IconButton(
-                onClick = {
-                    val sent = message.trim()
-                    if (sent.isNotEmpty()) {
-                        messages.add(ChatMessage(sent, true))
-                        messages.add(
-                            ChatMessage(
-                                "I heard you! My proper AI brain is the next upgrade. For now, I'm still warming up. ✨",
-                                false
-                            )
-                        )
-                        message = ""
-                    }
-                },
+                onClick = { sendMessage() },
+                enabled = message.isNotBlank(),
                 modifier = Modifier
                     .size(48.dp)
-                    .background(Lavender, CircleShape)
+                    .background(
+                        if (message.isNotBlank()) Lavender else Lavender.copy(alpha = 0.45f),
+                        CircleShape
+                    )
             ) {
                 Icon(Icons.Rounded.Send, contentDescription = "Send message", tint = Color.White)
             }
