@@ -113,11 +113,12 @@ fun MerlyHome() {
 
         Spacer(Modifier.height(10.dp))
 
-        // The uploaded character artwork is now the centrepiece of the home screen.
+        // Stable character stage: the artwork keeps its own area while chat scrolls below.
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .weight(1f)
+                .weight(0.95f)
+                .heightIn(min = 170.dp)
                 .background(
                     Brush.verticalGradient(
                         listOf(Color(0xFFDCD0FF), Color(0xFFF5F0FF))
@@ -130,55 +131,62 @@ fun MerlyHome() {
                 painter = painterResource(id = R.drawable.merly_character),
                 contentDescription = "Merly, the lavender-themed anime companion",
                 modifier = Modifier
-                    .fillMaxHeight()
-                    .fillMaxWidth()
-                    .padding(top = 4.dp, bottom = 2.dp),
+                    .fillMaxSize()
+                    .padding(horizontal = 8.dp, vertical = 4.dp),
                 contentScale = ContentScale.Fit
             )
         }
 
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(10.dp))
 
-        Text("A little chat", color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-        Spacer(Modifier.height(8.dp))
-
-        Surface(
-            color = Color.White.copy(alpha = 0.78f),
-            shape = RoundedCornerShape(20.dp),
+        // Chat gets a bounded, independently scrollable area instead of growing with messages.
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 92.dp, max = 180.dp)
+                .weight(1.05f)
         ) {
-            LazyColumn(
-                state = chatListState,
-                modifier = Modifier.padding(10.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+            Text("A little chat", color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(8.dp))
+
+            Surface(
+                color = Color.White.copy(alpha = 0.78f),
+                shape = RoundedCornerShape(20.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
             ) {
-                items(messages) { item ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = if (item.fromUser) Arrangement.End else Arrangement.Start
-                    ) {
-                        Surface(
-                            color = if (item.fromUser) UserBubble else Pale,
-                            shape = RoundedCornerShape(16.dp),
-                            modifier = Modifier.widthIn(max = 300.dp)
+                LazyColumn(
+                    state = chatListState,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    items(messages) { item ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = if (item.fromUser) Arrangement.End else Arrangement.Start
                         ) {
-                            Text(
-                                item.text,
-                                color = Ink,
-                                fontSize = 14.sp,
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp)
-                            )
+                            Surface(
+                                color = if (item.fromUser) UserBubble else Pale,
+                                shape = RoundedCornerShape(16.dp),
+                                modifier = Modifier.widthIn(max = 300.dp)
+                            ) {
+                                Text(
+                                    item.text,
+                                    color = Ink,
+                                    fontSize = 14.sp,
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp)
+                                )
+                            }
                         }
                     }
                 }
             }
-        }
 
-        Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(8.dp))
 
-        Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
             OutlinedTextField(
                 value = message,
                 onValueChange = { message = it },
@@ -208,6 +216,7 @@ fun MerlyHome() {
             ) {
                 Icon(Icons.Rounded.Send, contentDescription = "Send message", tint = Color.White)
             }
+        }
         }
     }
 }
